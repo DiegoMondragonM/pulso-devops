@@ -1,0 +1,145 @@
+name: PULSO - Continuous Integration
+
+on:
+  push:
+    branches:
+      - main
+
+  pull_request:
+    branches:
+      - main
+
+permissions:
+  contents: read
+
+jobs:
+  validar-aplicacion:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Descargar codigo
+        uses: actions/checkout@v4
+
+      - name: Configurar Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.14"
+
+      - name: Instalar Ansible
+        run: |
+          python -m pip install ansible-core==2.21.7
+
+      - name: Crear inventario de pruebas
+        run: |
+          echo '[servidores]' > inventory-ci.ini
+          echo 'ubuntu_local ansible_connection=local' >> inventory-ci.ini
+
+      - name: Validar sintaxis de Ansible
+        run: |
+          ansible-playbook -i inventory-ci.ini validar_api.yml --syntax-check
+
+      - name: Generar reporte de prueba
+        run: |
+          mkdir -p reportes
+          echo '{"ssh":"active","postgresql":"active","prueba":"inactive"}' > reportes/ubuntu_local.json
+
+      - name: Construir imagen Docker
+        run: |
+          docker build -t pulso-api:ci .
+
+      - name: Ejecutar contenedor
+        run: |
+          docker run -d \
+            --name pulso-ci \
+            -p 127.0.0.1:18080:8080 \
+            -v "$PWD/reportes:/app/reportes:ro" \
+            pulso-api:ci
+
+      - name: Esperar disponibilidad de API
+        run: |
+          curl --fail --retry 10 --retry-connrefused \
+            --retry-delay 2 http://127.0.0.1:18080/health
+
+      - name: Ejecutar pruebas con Ansible
+        run: |
+          ansible-playbook -i inventory-ci.ini validar_api.yml
+
+      - name: Consultar logs
+        if: always()
+        run: docker logs pulso-ci || true
+
+      - name: Limpiar contenedor
+        if: always()
+        run: docker rm -f pulso-ci || truename: PULSO - Continuous Integration
+
+on:
+  push:
+    branches:
+      - main
+
+  pull_request:
+    branches:
+      - main
+
+permissions:
+  contents: read
+
+jobs:
+  validar-aplicacion:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Descargar codigo
+        uses: actions/checkout@v4
+
+      - name: Configurar Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.14"
+
+      - name: Instalar Ansible
+        run: |
+          python -m pip install ansible-core==2.21.7
+
+      - name: Crear inventario de pruebas
+        run: |
+          echo '[servidores]' > inventory-ci.ini
+          echo 'ubuntu_local ansible_connection=local' >> inventory-ci.ini
+
+      - name: Validar sintaxis de Ansible
+        run: |
+          ansible-playbook -i inventory-ci.ini validar_api.yml --syntax-check
+
+      - name: Generar reporte de prueba
+        run: |
+          mkdir -p reportes
+          echo '{"ssh":"active","postgresql":"active","prueba":"inactive"}' > reportes/ubuntu_local.json
+
+      - name: Construir imagen Docker
+        run: |
+          docker build -t pulso-api:ci .
+
+      - name: Ejecutar contenedor
+        run: |
+          docker run -d \
+            --name pulso-ci \
+            -p 127.0.0.1:18080:8080 \
+            -v "$PWD/reportes:/app/reportes:ro" \
+            pulso-api:ci
+
+      - name: Esperar disponibilidad de API
+        run: |
+          curl --fail --retry 10 --retry-connrefused \
+            --retry-delay 2 http://127.0.0.1:18080/health
+
+      - name: Ejecutar pruebas con Ansible
+        run: |
+          ansible-playbook -i inventory-ci.ini validar_api.yml
+
+      - name: Consultar logs
+        if: always()
+        run: docker logs pulso-ci || true
+
+      - name: Limpiar contenedor
+        if: always()
+        run: docker rm -f pulso-ci || true

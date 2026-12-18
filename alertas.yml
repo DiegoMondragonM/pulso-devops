@@ -1,0 +1,42 @@
+---
+- name: Monitoreo de recursos PULSO
+  hosts: servidores
+  gather_facts: true
+
+  vars:
+    proyecto: PULSO
+    limite_ram_mb: 1024
+    cpu_minima: 4
+
+  tasks:
+    - name: Mostrar nombre del proyecto
+      ansible.builtin.debug:
+        msg: "Proyecto: {{ proyecto }}"
+ 
+    - name: Mostrar CPU disponible
+      ansible.builtin.debug:
+         msg: "CPU disponible: {{ansible_facts['processor_vcpus']}}"
+
+    - name: Mostrar memoria libre
+      ansible.builtin.debug:
+        msg: "RAM libre: {{ ansible_facts['memfree_mb'] }} MB"
+
+    - name: Generar alerta de memoria
+      ansible.builtin.debug:
+        msg: "ALERTA - Memoria RAM libre insuficiente"
+      when: ansible_facts['memfree_mb'] < limite_ram_mb
+
+    - name: Informar estado normal
+      ansible.builtin.debug:
+        msg: "OK - Memoria RAM libre suficiente"
+      when: ansible_facts['memfree_mb'] >= limite_ram_mb
+
+    - name: Generar alerta de CPU disponible
+      ansible.builtin.debug:
+        msg: "ALERTA de cpu disponible"
+      when: ansible_facts['processor_vcpus'] < cpu_minima
+
+    - name: Informar CPU disponible
+      ansible.builtin.debug:
+        msg: "OK - Memoria CPU libres"
+      when: ansible_facts['processor_vcpus'] >= cpu_minima

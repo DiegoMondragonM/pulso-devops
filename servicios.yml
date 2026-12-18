@@ -1,0 +1,69 @@
+---
+- name: Monitoreo de servicios PULSO
+  hosts: servidores
+  gather_facts: false
+
+  vars:
+    servicios:
+      - ssh
+      - postgresql
+      - mosquitto
+      - servicio_inexistente_pulso
+
+  tasks:
+    - name: Consultar estado de los servicios
+      ansible.builtin.command:
+        argv:
+          - systemctl
+          - is-active
+          - "{{ item }}"
+      loop: "{{ servicios }}"
+      register: resultados
+      changed_when: false
+      failed_when: false
+
+    - name: Mostrar resultados completos
+      ansible.builtin.debug:
+        var: resultados
+
+    - name: Mostrar estado individual
+      ansible.builtin.debug:
+        msg: "Servicio {{ item.item }} - Estado {{ item.stdout }}"
+      loop: "{{ resultados.results }}"
+      loop_control:
+        label: "{{ item.item }}"
+    
+    - name: alerta de servicio inactivo
+      ansible.builtin.debug:
+        msg: "ALERTA - EL servicio {{item.item}} no esta activo (estado: {{item.stdout}})"
+      loop: "{{resultados.results}}"
+      loop_control:
+        label: "{{item.item}}"
+      when: item.stdout != "active"
+
+    - name: Construir diccionario de servicios
+      ansible.builtin.set_fact:
+        reporte_servicios: >-
+          {{
+            reporte_servicios | default({}) |
+            combine({item.item: item.stdout})
+          }}
+      loop: "{{ resultados.results }}"
+      loop_control:
+        label: "{{ item.item }}"
+
+    - name: Mostrar reporte simplificado
+      ansible.builtin.debug:
+        var: reporte_servicios
+      
+    - name: Crear directorio de reportes
+      ansible.builtin.file:
+        path: "{{ playbook_dir }}/reportes"
+        state: directory
+        mode: '0755'
+
+    - name: Guardar reporte de servicios
+      ansible.builtin.copy:
+        dest: "{{ playbook_dir }}/reportes/{{ inventory_hostname }}.json"
+        content: "{{ reporte_servicios | to_nice_json }}\n"
+        mode: '0600'

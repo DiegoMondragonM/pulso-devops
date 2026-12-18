@@ -1,0 +1,41 @@
+---
+- name: Monitoreo de infraestructura PULSO
+  hosts: servidores
+  gather_facts: true
+
+  tasks:
+    - name: Mostrar nombre del servidor
+      ansible.builtin.debug:
+        msg: "Servidor: {{ ansible_facts['hostname'] }}"
+
+    - name: Mostrar sistema operativo
+      ansible.builtin.debug:
+        msg: "Sistema operativo: {{ ansible_facts['distribution'] }}"
+
+    - name: Mostrar version del sistema
+      ansible.builtin.debug:
+        msg: "Version: {{ ansible_facts['distribution_version'] }}"
+
+    - name: Mostrar memoria RAM
+      ansible.builtin.debug:
+        msg: "RAM total: {{ ansible_facts['memtotal_mb'] }} MB"
+
+    - name: Mostrar procesadores
+      ansible.builtin.debug:
+        msg: "CPU: {{ ansible_facts['processor_vcpus'] }}"
+
+    - name: Mostrar arquitectura
+      ansible.builtin.debug:
+        msg: "Arquitectura: {{ ansible_facts['architecture'] }}"
+
+    - name: version del kernel
+      ansible.builtin.debug:
+        msg: "Version del kernel: {{ ansible_facts['kernel'] }}"
+
+    - name: Memoria RAM
+      ansible.builtin.debug:
+        msg: "RAM total: {{ ansible_facts['memfree_mb'] }} MB"
+
+    - name: actividad del servidor en segundos
+      ansible.builtin.debug:
+        msg: "Actividad del servidor en segundos: {{ ansible_facts['uptime_seconds'] }} segundos"     

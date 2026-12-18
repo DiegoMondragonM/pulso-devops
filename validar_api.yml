@@ -1,0 +1,46 @@
+---
+- name: Validacion de API PULSO
+  hosts: servidores
+  gather_facts: false
+
+  vars:
+    base_url: "http://127.0.0.1:18080"
+
+    endpoints:
+      - /health
+      - /services
+      - /alerts
+      - /summary
+
+  tasks:
+    - name: Verificar disponibilidad de endpoints
+      ansible.builtin.uri:
+        url: "{{ base_url }}{{ item }}"
+        method: GET
+        status_code: 200
+        return_content: true
+        timeout: 5
+      loop: "{{ endpoints }}"
+      register: respuestas
+
+    - name: Mostrar resultados HTTP
+      ansible.builtin.debug:
+        msg: "Endpoint {{ item.item }} - HTTP {{ item.status }}"
+      loop: "{{ respuestas.results }}"
+      loop_control:
+        label: "{{ item.item }}"
+
+    - name: Consultar salud de la aplicacion
+      ansible.builtin.uri:
+        url: "{{ base_url }}/health"
+        method: GET
+        return_content: true
+      register: salud
+
+    - name: Validar respuesta de la aplicacion
+      ansible.builtin.assert:
+        that:
+          - salud.status == 200
+          - salud.json.status == "ok"
+        success_msg: "API PULSO funcionando correctamente"
+        fail_msg: "La API presenta problemas"
