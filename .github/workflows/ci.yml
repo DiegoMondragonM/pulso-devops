@@ -57,9 +57,20 @@ jobs:
 
       - name: Esperar disponibilidad de API
         run: |
-          curl --fail --retry 10 --retry-connrefused \
-            --retry-delay 2 http://127.0.0.1:18080/health
+          for i in {1..15}; do
+            echo "Intento $i de 15"
 
+            if curl -fsS --max-time 3 http://127.0.0.1:18080/health; then
+              echo "API PULSO disponible"
+              exit 0
+            fi
+
+            sleep 2
+          done
+
+          echo "La API no logro iniciar"
+          docker logs pulso-ci
+          exit 1
       - name: Ejecutar pruebas con Ansible
         run: |
           ansible-playbook -i inventory-ci.ini validar_api.yml
